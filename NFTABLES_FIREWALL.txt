@@ -1,0 +1,99 @@
+Cara menggunakan nftables
+nftables lebih fleksibel karena kita bisa membuat tabel, chain, dan rule sendiri.
+
+Instalasi
+> sudo apt update && sudo apt install nftables -y
+
+Contoh konfigurasi firewall
+Buat file konfigurasi:
+> sudo nano /etc/nftables.conf
+
+Contoh konfigurasi dasar server:
+
+#!/usr/sbin/nft -f
+table inet filter {
+
+    chain input {
+        type filter hook input priority 0;
+        policy drop;
+
+        # Loopback
+        iifname "lo" accept
+
+        # Koneksi yang sudah terbentuk
+        ct state established,related accept
+
+        # Koneksi SSH
+        tcp dport 22 accept
+
+        # HTTP
+        tcp dport 80 accept
+
+        # HTTPS
+        tcp dport 443 accept
+
+        # ICMP
+        ip protocol icmp accept
+        meta l4proto ipv6-icmp accept
+    }
+
+    chain forward {
+        type filter hook forward priority 0;
+        policy drop;
+    }
+
+    chain output {
+        type filter hook output priority 0;
+        policy accept;
+    }
+}
+
+Konfigurasi tersebut:
+Mengizinkan koneksi SSH, HTTP, dan HTTPS.
+Mengizinkan koneksi yang sudah terbentuk.
+Mengizinkan loopback.
+Menolak koneksi masuk lainnya secara default.
+Mengizinkan koneksi keluar.
+
+Penting:
+Jika server menggunakan SSH port selain 22, sesuaikan aturannya. Sebelum menerapkan konfigurasi,
+pastikan akses SSH yang sedang digunakan sudah diizinkan agar tidak terkunci dari server.
+
+Validasi konfigurasi
+Sebelum menerapkan konfigurasi, lakukan pengecekan sintaks:
+> sudo nft -c -f /etc/nftables.conf
+
+Jika tidak ada kesalahan, terapkan:
+> sudo nft -f /etc/nftables.conf
+
+Aktifkan service agar konfigurasi dimuat saat boot:
+> sudo systemctl enable nftables && sudo systemctl restart nftables
+
+Cek hasil:
+> sudo nft list ruleset
+
+Perintah nftables lainnya
+
+> sudo nft list ruleset
+Melihat semua rules
+
+> sudo nft list tables
+Melihat semua tabel
+
+> sudo nft list table inet filter
+Melihat tabel tertentu
+
+> sudo nft --version
+Melihat versi
+
+> sudo nft -c -f file.conf
+Validasi konfigurasi
+
+> sudo systemctl status nftables
+Cek service
+
+> sudo nft monitor
+Memantau perubahan rules
+
+
+= Pudin Saepudin
