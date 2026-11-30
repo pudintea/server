@@ -114,5 +114,58 @@ table inet filter {
 }
 
 
+## SETTINGAN LEBIH RAPIH
+Alternatif lebih rapi: menggunakan nftables set
+Kalau memiliki banyak IP atau network, saya lebih merekomendasikan menggunakan set.
+
+table inet filter {
+
+    set mysql_allowed_ipv4 {
+        type ipv4_addr
+        flags interval
+
+        elements = {
+            192.168.1.10,
+            192.168.10.0/24,
+            10.10.0.0/16
+        }
+    }
+
+    set mysql_allowed_ipv6 {
+        type ipv6_addr
+        flags interval
+
+        elements = {
+            2001:db8::10,
+            2001:db8:1234::/48
+        }
+    }
+
+    chain input {
+        type filter hook input priority 0;
+        policy drop;
+
+        iifname "lo" accept
+
+        ct state invalid drop
+        ct state established,related accept
+
+        ip protocol icmp accept
+        meta l4proto ipv6-icmp accept
+
+        tcp dport 22 accept
+        tcp dport 80 accept
+        tcp dport 443 accept
+
+        # MySQL allowlist
+        ip saddr @mysql_allowed_ipv4 tcp dport 3306 accept
+        ip6 saddr @mysql_allowed_ipv6 tcp dport 3306 accept
+
+        counter drop
+    }
+}
+
+
+
 
 = Pudin Saepudin
