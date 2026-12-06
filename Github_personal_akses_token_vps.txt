@@ -101,4 +101,27 @@ Catatan: konfigurasi environment di .bashrc berlaku untuk sesi shell yang membac
 Untuk cron job atau systemd service, Anda perlu menyediakan environment variable melalui konfigurasi service secara terpisah.
 
 
+CATATANKU KHUSUS
+Coba download menggunakan GitHub API
+Pertama, ambil informasi release:
+curl -sS \
+  -H "Authorization: Bearer $GITHUB_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  https://api.github.com/repos/sekolah/belajar-go/releases/tags/v1.0
+
+Kemudian download berdasarkan asset ID:
+ASSET_ID="GANTI_DENGAN_ID_ASSET"
+
+curl -fL \
+  -H "Authorization: Bearer $GITHUB_TOKEN" \
+  -H "Accept: application/octet-stream" \
+  -o belajar-go-1 \
+  "https://api.github.com/repos/sekolah/belajar-go/releases/assets/$ASSET_ID"
+
+chmod +x belajar-go
+
+
+
+
+
 ### Pudin Saepudin
