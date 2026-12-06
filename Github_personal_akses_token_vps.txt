@@ -118,9 +118,9 @@ curl -fL \
   -o belajar-go-1 \
   "https://api.github.com/repos/sekolah/belajar-go/releases/assets/$ASSET_ID"
 
-chmod +x belajar-go
-
-
+> mv belajar-go-1 belajar-go
+> chmod +x belajar-go
+> sudo systemctl restart belajar-go
 
 
 
