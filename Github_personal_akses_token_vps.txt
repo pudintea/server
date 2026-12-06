@@ -1,4 +1,17 @@
-# Menyiapkan VPS
+# GITHUB PERSONAL AKSESS TOKEN KE VPS
+
+## Membuat Personal Access Token (classic)
+Buka halaman berikut:
+GitHub – Personal Access Tokens 
+Ikuti langkah berikut:
+
+Masuk ke GitHub.
+Pilih Developer settings.
+Pilih Personal access tokens.
+Pilih Tokens (classic).
+Klik Generate new token → Generate new token (classic).
+
+## Menyiapkan VPS
 Lakukan langkah berikut pada ketiga VPS.
 
 Contoh menggunakan Ubuntu/Debian.
