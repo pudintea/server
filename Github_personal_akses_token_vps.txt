@@ -1,0 +1,91 @@
+# Menyiapkan VPS
+Lakukan langkah berikut pada ketiga VPS.
+
+Contoh menggunakan Ubuntu/Debian.
+
+A. Install Git
+> sudo apt update && sudo apt install git curl -y
+
+Cek:
+> git --version
+
+B. Buat user khusus untuk akses GitHub (direkomendasikan)
+> sudo adduser deploy
+Kemudian masuk:
+> sudo su - deploy
+Dengan demikian, token tidak perlu disimpan di akun root.
+
+C. Simpan token sebagai environment variable
+Buat file:
+> nano ~/.github_token
+
+Isi:
+GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxxx
+Ganti dengan token yang Anda buat.
+
+Amankan file:
+> chmod 600 ~/.github_token
+
+Kemudian buat konfigurasi:
+> nano ~/.bashrc
+Tambahkan:
+if [ -f "$HOME/.github_token" ]; then
+    source "$HOME/.github_token"
+    export GITHUB_TOKEN
+fi
+
+Aktifkan:
+> source ~/.bashrc
+
+Cek apakah token sudah terbaca tanpa menampilkan isi token:
+> test -n "$GITHUB_TOKEN" && echo "GitHub token loaded"
+
+3. Menghubungkan Git dengan PAT
+Sekarang kita konfigurasi Git agar otomatis menggunakan token ketika berkomunikasi dengan GitHub.
+Buat file:
+> mkdir -p ~/.local/bin && nano ~/.local/bin/github-askpass
+
+Isi:
+#!/bin/sh
+case "$1" in
+    *Username*)
+        echo "USERNAME_GITHUB_ANDA"
+        ;;
+    *Password*)
+        echo "$GITHUB_TOKEN"
+        ;;
+esac
+
+Ganti USERNAME_GITHUB_ANDA dengan username GitHub Anda.
+
+Buat executable:
+> chmod 700 ~/.local/bin/github-askpass
+
+Tambahkan konfigurasi Git:
+> git config --global credential.helper ""
+
+Untuk menjalankan Git, gunakan:
+> export GIT_ASKPASS="$HOME/.local/bin/github-askpass"
+> export GIT_TERMINAL_PROMPT=0
+
+Sekarang Anda dapat melakukan clone tanpa memasukkan password atau token secara manual.
+A. Clone repository privat
+Contoh:
+> git clone https://github.com/USERNAME/REPOSITORY.git
+Git akan mengambil token dari environment variable melalui script tadi.
+
+B. Pull repository
+cd REPOSITORY
+git pull origin main
+
+C. Push repository
+git add .
+git commit -m "Update from VPS"
+git push origin main
+Dengan konfigurasi tersebut, Git akan menggunakan PAT secara otomatis.
+
+Catatan: konfigurasi environment di .bashrc berlaku untuk sesi shell yang membacanya.
+Untuk cron job atau systemd service, Anda perlu menyediakan environment variable melalui konfigurasi service secara terpisah.
+
+
+### Pudin Saepudin
