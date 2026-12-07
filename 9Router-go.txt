@@ -108,6 +108,9 @@ Satu gateway process buat Telegram (dan platform lain kalau mau).
 > hermes gateway start
 > hermes gateway status
 
+Ganti AI Model
+> hermes model
+
 
 UNINSTAL HERMES
 ================
