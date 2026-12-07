@@ -21,6 +21,10 @@ findtime = 10m
 maxretry = 5
 backend = auto
 ignoreip = 127.0.0.1/8 ::1
+destemail = najzmitea@yahoo.com
+sendername = Fail2Ban
+mta = sendmail
+action = %(action_mwl)s
 
 # SSH protection
 [sshd]
@@ -31,6 +35,7 @@ findtime = 10m
 bantime = 1h
 bantime.increment = true
 bantime.factor = 2
+logpath = %(sshd_log)s
 
 # Ban lebih lama untuk pelaku berulang
 [recidive]
@@ -49,6 +54,27 @@ logpath = /var/log/nginx/error.log
 # Nginx bot search protection
 [nginx-botsearch]
 enabled = true
+
+# Apache auth protection (bisa dari .htaccess atau basic auth)
+[apache-auth]
+enabled = true
+port = http,https
+logpath = /var/log/apache2/error.log
+maxretry = 5
+
+# Apache bad bots (opsional)
+[apache-badbots]
+enabled = true
+port = http,https
+logpath = /var/log/apache2/access.log
+maxretry = 1
+
+# Apache no script (mendeteksi serangan terhadap file .php/.cgi palsu)
+[apache-noscript]
+enabled = true
+port = http,https
+logpath = /var/log/apache2/error.log
+maxretry = 2
 
 
 Penjelasan parameter:
