@@ -1,6 +1,9 @@
 
 # Setup Fail2ban
 
+# Debian / Ubuntu / Raspberry Pi OS / Proxmox VE
+> sudo apt update -y && sudo apt install fail2ban -y
+
 ## Apache
 ### Buat konfigurasi utama jail.local
 Gunakan file lokal agar konfigurasi tidak tertimpa saat Fail2ban diperbarui. 
