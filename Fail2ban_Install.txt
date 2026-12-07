@@ -8,24 +8,39 @@ Gunakan file lokal agar konfigurasi tidak tertimpa saat Fail2ban diperbarui.
 Isi dengan konfigurasi dasar berikut:
 
 [DEFAULT]
-# Pengaturan ban umum
-bantime  = 1h
+bantime = 1h
 findtime = 10m
 maxretry = 5
-
-# Hindari memblokir localhost
+backend = auto
 ignoreip = 127.0.0.1/8 ::1
 
-# Backend log
-backend = auto
-
-# SSH: aktifkan perlindungan login
+# SSH protection
 [sshd]
 enabled = true
 port = ssh
 maxretry = 5
 findtime = 10m
 bantime = 1h
+bantime.increment = true
+bantime.factor = 2
+
+# Ban lebih lama untuk pelaku berulang
+[recidive]
+enabled = true
+logpath = /var/log/fail2ban.log
+findtime = 1d
+maxretry = 5
+bantime = 24h
+
+# Nginx authentication protection
+[nginx-http-auth]
+enabled = true
+port = http,https
+logpath = /var/log/nginx/error.log
+
+# Nginx bot search protection
+[nginx-botsearch]
+enabled = true
 
 
 Penjelasan parameter:
