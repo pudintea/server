@@ -1,0 +1,303 @@
+# INSTALL WIREGUARD DI VPS 1 DAN VPS 2,
+Kita akan menjadikan VPS 1 sebagai WireGuard server dan VPS 2 sebagai WireGuard client.
+Dengan demikian VPS 2 akan membuat koneksi VPN keluar menuju VPS 1.
+Ini juga memudahkan jika firewall provider VPS membatasi koneksi masuk.
+
+
+## Instalasi WireGuard di VPS 1
+
+Login ke VPS 1, disini saya menggunakan Ubuntu.
+
+Install WireGuard:
+> sudo apt update && sudo apt install -y wireguard
+
+Buat direktori konfigurasi:
+> sudo mkdir -p /etc/wireguard && sudo chmod 700 /etc/wireguard
+
+Buat private key dan public key:
+> sudo sh -c 'umask 077; wg genkey | tee /etc/wireguard/server_private.key | wg pubkey > /etc/wireguard/server_public.key'
+
+Lihat public key:
+> sudo cat /etc/wireguard/server_public.key
+
+Simpan public key tersebut. Nanti akan digunakan di VPS 2.
+Jangan pernah membagikan server_private.key.
+
+
+
+## Instalasi WireGuard di VPS 2
+Instalasi WireGuard di VPS 2 (Debian 13)
+Login ke VPS 2.
+
+Install:
+> apt update && apt install -y wireguard
+Buat direktori:
+> mkdir -p /etc/wireguard && chmod 700 /etc/wireguard
+
+Generate key:
+> umask 077 && wg genkey | tee /etc/wireguard/client_private.key | wg pubkey > /etc/wireguard/client_public.key
+
+Lihat public key:
+cat /etc/wireguard/client_public.key
+
+Simpan public key VPS 2.
+Sekarang kita mempunyai dua pasang key:
+
+Server
+Private Key
+Public Key
+VPS 1
+server_private.key
+server_public.key
+
+VPS 2
+client_private.key
+client_public.key
+
+Public key boleh dipertukarkan. Private key harus tetap berada di server masing-masing.
+
+
+
+## Konfigurasi WireGuard VPS 1
+Kembali ke VPS 1.
+Edit file:
+> sudo nano /etc/wireguard/wg0.conf
+Masukkan konfigurasi berikut:
+[Interface]
+Address = 10.10.10.1/24
+ListenPort = 51820
+PrivateKey = ISI_PRIVATE_KEY_VPS1
+
+[Peer]
+PublicKey = ISI_PUBLIC_KEY_VPS2
+AllowedIPs = 10.10.10.2/32
+
+Ganti:
+ISI_PRIVATE_KEY_VPS1 dengan isi server_private.key.
+ISI_PUBLIC_KEY_VPS2 dengan isi public key VPS 2.
+
+Simpan file.
+
+Amankan permission:
+> sudo chmod 600 /etc/wireguard/wg0.conf
+
+
+
+
+## Konfigurasi WireGuard VPS 2
+Sekarang masuk ke VPS 2.
+
+Buat konfigurasi:
+> nano /etc/wireguard/wg0.conf
+Isi:
+
+[Interface]
+Address = 10.10.10.2/24
+PrivateKey = ISI_PRIVATE_KEY_VPS2
+
+[Peer]
+PublicKey = ISI_PUBLIC_KEY_VPS1
+Endpoint = IP_PUBLIK_VPS1:51820
+AllowedIPs = 10.10.10.1/32
+PersistentKeepalive = 25
+
+Ganti:
+ISI_PRIVATE_KEY_VPS2 dengan private key VPS 2.
+ISI_PUBLIC_KEY_VPS1 dengan public key VPS 1.
+IP_PUBLIK_VPS1 dengan IP publik VPS 1.
+
+PersistentKeepalive = 25 membantu menjaga koneksi NAT/firewall tetap aktif ketika VPS 2 tidak sedang mengirim trafik. 
+
+
+Simpan dan amankan:
+> chmod 600 /etc/wireguard/wg0.conf
+
+
+
+## Aktifkan WireGuard
+Kita aktifkan VPS 1 terlebih dahulu.
+
+Di VPS 1:
+> sudo systemctl enable --now wg-quick@wg0
+
+Kemudian di VPS 2:
+> systemctl enable --now wg-quick@wg0
+
+Periksa status di kedua server:
+> sudo wg show
+
+
+Periksa IP VPN:
+> ip addr show wg0
+
+Seharusnya terlihat:
+
+VPS 1: 10.10.10.1
+VPS 2: 10.10.10.2
+
+Tes koneksi VPN
+Dari VPS 1:
+> ping -c 4 10.10.10.2
+
+Dari VPS 2:
+> ping -c 4 10.10.10.1
+Berhasil
+
+
+Jika kedua server saling mendapatkan respons ping, jaringan privat WireGuard sudah terhubung.
+
+Jika gagal:
+- Periksa apakah UDP 51820 sudah diizinkan pada firewall VPS 1.
+- Periksa IP publik VPS 1 di konfigurasi VPS 2.
+- Periksa kembali pasangan public key.
+- Periksa sudo wg show untuk melihat latest handshake.
+
+Tidak perlu mengaktifkan IP forwarding untuk konfigurasi dua server ini karena kita hanya menghubungkan kedua host, bukan merutekan jaringan lain melalui VPN.
+Pastikan Semua Firewall sudah dikondisikan,
+
+
+
+
+## Integrasi Portainer dengan WireGuard
+Sekarang kita ubah akses Portainer supaya hanya tersedia melalui jaringan WireGuard.
+
+Di VPS 2, pastikan WireGuard aktif:
+> ip addr show wg0
+
+Kemudian hentikan container Portainer lama:
+> docker rm -f portainer
+
+Jalankan ulang Portainer:
+
+docker run -d \
+  -p 10.10.10.2:9443:9443 \
+  --name portainer \
+  --restart=always \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v portainer_data:/data \
+  portainer/portainer-ce:lts
+
+
+Dengan demikian:
+- Portainer tersedia di 10.10.10.2:9443.
+- Portainer tidak dipublikasikan melalui IP publik VPS 2.
+- VPS 1 bisa mengakses Portainer melalui VPN.
+
+Agar Docker menunggu WireGuard sebelum dijalankan ketika VPS reboot, buat override systemd:
+> systemctl edit docker
+
+Masukkan:
+[Unit]
+Requires=wg-quick@wg0.service
+After=wg-quick@wg0.service
+
+Kemudian:
+> systemctl daemon-reload && systemctl restart docker
+
+
+Periksa:
+> docker ps
+
+Tes dari VPS 1:
+> curl -kI https://10.10.10.2:9443
+Jika mendapatkan respons HTTP, berarti VPS 1 sudah bisa menjangkau Portainer melalui VPN.
+
+
+
+
+## Hubungkan Nginx Reverse Proxy dengan Portainer
+Sekarang kita akan membuat domain:
+
+portainer.domainanda.com
+
+Arahkan DNS domain tersebut:
+
+Type
+Name
+Value
+A
+portainer
+IP_PUBLIK_VPS1
+
+Jangan arahkan DNS ke VPS 2.
+
+
+Buat konfigurasi Nginx di VPS 1
+Buat file:
+> sudo nano /etc/nginx/conf.d/portainer.conf
+Isi:
+server {
+    listen 80;
+    server_name portainer.domainanda.com;
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name portainer.domainanda.com;
+
+    ssl_certificate /etc/letsencrypt/live/portainer.domainanda.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/portainer.domainanda.com/privkey.pem;
+
+    client_max_body_size 100M;
+
+    location / {
+        proxy_pass https://10.10.10.2:9443;
+
+        proxy_ssl_verify off;
+
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}
+
+proxy_ssl_verify off digunakan karena sertifikat backend Portainer biasanya self-signed.
+Komunikasi antarserver tetap melalui WireGuard.
+Untuk keamanan lebih tinggi, Anda dapat menggunakan sertifikat backend yang diverifikasi.
+
+Konfigurasi ini menggunakan mekanisme proxy_pass dan header forwarding Nginx. 
+
+
+Aktifkan konfigurasi (nginx versi Lama)
+> sudo ln -s /etc/nginx/sites-available/portainer.conf /etc/nginx/sites-enabled/
+
+
+Sebelum memasang konfigurasi HTTPS, pastikan sertifikat sudah tersedia.
+Jika belum, buat konfigurasi HTTP sementara terlebih dahulu, lalu jalankan Certbot:
+> sudo apt install -y certbot python3-certbot-nginx
+
+> sudo certbot --nginx -d portainer.domainanda.com
+
+Setelah sertifikat tersedia, gunakan konfigurasi HTTPS di atas.
+
+Tes konfigurasi:
+> sudo nginx -t
+
+Jika berhasil:
+> sudo systemctl reload nginx
+
+Sekarang coba akses:
+Portainer Dashboard
+
+https://portainer.domainanda.com 
+HTTPS melalui VPS 1 → WireGuard → VPS 2
+
+Masukkan username dan password administrator Portainer Anda.
+
+
+
+
+### Pudin Saepudin
