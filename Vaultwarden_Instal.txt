@@ -89,6 +89,9 @@ sudo tar -czf \
 Setelah backup selesai:
 > docker compose up -d
 
+Jika ingin mematikan:
+> docker compose down
+
 Sekarang Anda memiliki file backup seperti:
 
 vaultwarden-2026-12-13.tar.gz
