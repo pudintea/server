@@ -1,0 +1,147 @@
+# Instalasi Vaultwarden Docker Compose
+
+## Install Vaultwarden di VPS dengan Docker Compose
+Vaultwarden adalah implementasi server password manager yang kompatibel dengan aplikasi Bitwarden.
+Vaultwarden merupakan proyek open-source yang ringan dan bisa dijalankan di Docker.
+
+Saya menyarankan struktur folder seperti ini:
+/opt/vaultwarden/
+│
+├── data/
+│   ├── db.sqlite3
+│   ├── attachments/
+│   ├── sends/
+│   └── rsa_key.*
+│
+└── backups/
+    ├── vaultwarden-2026-12-13.tar.gz
+    └── vaultwarden-2026-12-14.tar.gz
+
+
+Buat folder penyimpanan
+Di server Linux yang menjalankan Docker, buka terminal dan jalankan:
+> sudo mkdir -p /opt/vaultwarden/data && sudo mkdir -p /opt/vaultwarden/backups
+> sudo chmod 700 /opt/vaultwarden && sudo chmod 700 /opt/vaultwarden/data
+
+Buat file Compose
+> cd /opt/vaultwarden && nano /opt/vaultwarden/docker-compose.yml
+Masukan kode dibawah ini
+services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    restart: unless-stopped
+
+    environment:
+      SIGNUPS_ALLOWED: "true"
+      DOMAIN: "https://vault.example.com"
+
+    volumes:
+      - /opt/vaultwarden/data:/data
+
+    ports:
+      - "8081:80"
+
+
+Buat akun pertama
+Setelah HTTPS dan reverse proxy siap:
+Buka https://vault.example.com.
+
+Pilih Create Account.
+
+Masukkan email.
+Buat Master Password yang panjang dan unik.
+Simpan Master Password di tempat aman.
+
+Setelah akun berhasil dibuat,
+ubah konfigurasi Stack:
+> nano /opt/vaultwarden/docker-compose.yml
+SIGNUPS_ALLOWED: "false"
+
+
+
+
+## Cara backup data Vaultwarden
+Ini bagian yang menurut saya paling penting.
+Vaultwarden secara default menggunakan SQLite.
+Data penting tidak hanya ada di db.sqlite3, tetapi juga bisa berada di folder lain seperti:
+
+db.sqlite3: database utama, berisi data vault dan informasi akun.
+attachments/: lampiran yang disimpan.
+sends/: file yang dibagikan melalui Bitwarden Send.
+rsa_key.*: kunci untuk penandatanganan token.
+config.json: konfigurasi tertentu.
+
+Karena itu, saya menyarankan backup seluruh folder /opt/vaultwarden/data, bukan hanya database.
+
+### Backup manual
+Untuk backup yang sederhana dan konsisten, hentikan container sebentar sebelum menyalin data.
+
+Jalankan:
+docker compose stop
+Kemudian:
+
+sudo tar -czf \
+/opt/vaultwarden/backups/vaultwarden-$(date +%Y-%m-%d).tar.gz \
+-C /opt/vaultwarden data
+
+
+Setelah backup selesai:
+> docker compose up -d
+
+Sekarang Anda memiliki file backup seperti:
+
+vaultwarden-2026-12-13.tar.gz
+ Backup mencakup database, attachment, dan file pendukung.
+
+B. Backup otomatis setiap hari
+Agar tidak perlu melakukan backup manual, Anda bisa membuat script.
+
+Buat file:
+> sudo nano /opt/vaultwarden/backup.sh
+Isi dengan:
+
+#!/bin/bash
+
+set -e
+
+BACKUP_DIR="/opt/vaultwarden/backups"
+DATA_DIR="/opt/vaultwarden/data"
+DATE=$(date +%Y-%m-%d_%H-%M-%S)
+
+mkdir -p "$BACKUP_DIR"
+
+# Stop container agar database konsisten
+docker stop vaultwarden
+
+# Pastikan container selalu dinyalakan kembali
+trap 'docker start vaultwarden >/dev/null' EXIT
+
+# Backup seluruh folder data
+tar -czf "$BACKUP_DIR/vaultwarden-$DATE.tar.gz" \
+    -C /opt/vaultwarden data
+
+echo "Backup berhasil: vaultwarden-$DATE.tar.gz"
+
+
+Buat script bisa dijalankan:
+> sudo chmod 700 /opt/vaultwarden/backup.sh
+
+Tes terlebih dahulu:
+> sudo /opt/vaultwarden/backup.sh
+
+Jika berhasil, atur cron:
+
+sudo crontab -e
+
+Tambahkan:
+0 2 * * * /opt/vaultwarden/backup.sh >> /var/log/vaultwarden-backup.log 2>&1
+
+
+Artinya, backup berjalan otomatis setiap hari pukul 02.00.
+
+Catatan: metode ini membuat Vaultwarden berhenti sebentar saat backup. Untuk penggunaan pribadi, biasanya ini cukup praktis.
+
+
+
+### Pudin Saepudin
