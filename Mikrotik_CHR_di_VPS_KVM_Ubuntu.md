@@ -30,9 +30,9 @@ umount /mnt && \
 echo u > /proc/sysrq-trigger && \
 dd if=chr.img bs=1024 of=/dev/vda
 ```
-Versi terbaru di 7.25.3
+Versi terbaru di 7.24.8 long-term
 ```
-wget https://download.mikrotik.com/routeros/7.25.3/chr-7.23.7.img.zip -O chr.img.zip && \
+wget https://download.mikrotik.com/routeros/7.24.8/chr-7.23.7.img.zip -O chr.img.zip && \
 gunzip -c chr.img.zip > chr.img && \
 mount -o loop,offset=$((512*65570)) chr.img /mnt && \
 ADDRESS=ip addr show eth0 | grep global | cut -d' ' -f 6 | head -n 1 && \
