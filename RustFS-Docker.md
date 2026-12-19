@@ -35,16 +35,14 @@ Keuntungannya:
 ## 2. Buat direktori RustFS
 
 Jalankan di Ubuntu 26.04:
-
-bash
-
+```
 sudo mkdir -p /home/rustfs/data
 sudo mkdir -p /home/rustfs/logs
 sudo mkdir -p /home/rustfs/backup
 
 sudo chown -R 10001:10001 /home/rustfs/data
 sudo chown -R 10001:10001 /home/rustfs/logs
-
+```
 Untuk direktori backup, kita tidak perlu memberikan kepemilikan kepada user RustFS karena nantinya backup bisa dikelola secara terpisah.
 
 ## 3. Pastikan partisi /home benar-benar memiliki kapasitas besar
