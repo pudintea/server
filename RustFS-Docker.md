@@ -1,3 +1,4 @@
+# INSTALL RUSTFS DI UBUNTU 26.04 MENGGUNAKAN DOCKER
 Baik. Berarti kita akan menempatkan seluruh data RustFS di partisi /home, karena partisi tersebut memiliki kapasitas paling besar.
 
 Saya menyarankan struktur instalasi seperti ini:
@@ -14,7 +15,7 @@ Saya menyarankan struktur instalasi seperti ini:
 ```
 Namun ada satu hal penting: bucket-data dan object-data di atas hanya gambaran direktori. RustFS tetap mengatur struktur internal penyimpanannya sendiri. Jangan membuat atau mengubah struktur internal bucket secara manual.
 
-1. Konfigurasi lokasi penyimpanan
+## 1. Konfigurasi lokasi penyimpanan
 
 Kita akan menggunakan:
 
@@ -31,7 +32,7 @@ Keuntungannya:
 - Mudah dipindahkan ke disk lain.
 - Lebih mudah melakukan backup.
 
-2. Buat direktori RustFS
+## 2. Buat direktori RustFS
 
 Jalankan di Ubuntu 26.04:
 
@@ -46,7 +47,7 @@ sudo chown -R 10001:10001 /home/rustfs/logs
 
 Untuk direktori backup, kita tidak perlu memberikan kepemilikan kepada user RustFS karena nantinya backup bisa dikelola secara terpisah.
 
-3. Pastikan partisi /home benar-benar memiliki kapasitas besar
+## 3. Pastikan partisi /home benar-benar memiliki kapasitas besar
 
 Sebelum melanjutkan, jalankan:
 ```
@@ -71,7 +72,7 @@ Catatan penting: Menempatkan data RustFS di /home tidak otomatis memindahkan ima
 Secara default Docker menyimpan datanya di /var/lib/docker. Untuk saat ini saya sarankan kita memindahkan hanya data RustFS dahulu.
 Ini lebih sederhana dan mengurangi risiko mengganggu Docker.
 
-4. Instal Docker pada Ubuntu 26.04
+## 4. Instal Docker pada Ubuntu 26.04
 
 Ubuntu 26.04 LTS sudah tercantum sebagai sistem operasi yang didukung dalam dokumentasi Docker.
 
@@ -119,7 +120,7 @@ docker compose version
 ```
 Dokumentasi: Docker Engine Ubuntu Installation (https://docs.docker.com/engine/install/ubuntu/?utm_source=chatgpt.com).
 
-5. Buat Docker Compose khusus /home/rustfs
+## 5. Buat Docker Compose khusus /home/rustfs
 
 Buat file:
 ```
