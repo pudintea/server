@@ -18,13 +18,13 @@ Namun ada satu hal penting: bucket-data dan object-data di atas hanya gambaran d
 ## 1. Konfigurasi lokasi penyimpanan
 
 Kita akan menggunakan:
-
+```
 Komponen | Lokasi
 Instalasi Docker Compose | /home/rustfs
 Data RustFS | /home/rustfs/data
 Log RustFS | /home/rustfs/logs
 Backup | /home/rustfs/backup
-
+```
 Keuntungannya:
 
 - Data tidak bercampur dengan sistem operasi.
