@@ -1,9 +1,7 @@
 Baik. Berarti kita akan menempatkan seluruh data RustFS di partisi /home, karena partisi tersebut memiliki kapasitas paling besar.
 
 Saya menyarankan struktur instalasi seperti ini:
-
-text
-
+```
 /home/
 └── rustfs/
     ├── docker-compose.yml
@@ -13,7 +11,7 @@ text
     │   └── object-data/
     ├── logs/
     └── backup/
-
+```
 Namun ada satu hal penting: bucket-data dan object-data di atas hanya gambaran direktori. RustFS tetap mengatur struktur internal penyimpanannya sendiri. Jangan membuat atau mengubah struktur internal bucket secara manual.
 
 1. Konfigurasi lokasi penyimpanan
@@ -51,33 +49,27 @@ Untuk direktori backup, kita tidak perlu memberikan kepemilikan kepada user Rust
 3. Pastikan partisi /home benar-benar memiliki kapasitas besar
 
 Sebelum melanjutkan, jalankan:
-
-bash
-
+```
 df -h /home
-
+```
 Untuk mengetahui perangkat hard disk yang digunakan:
-
-bash
-
+```
 lsblk -f
-
+````
 Dan:
-
-bash
-
+```
 findmnt /home
-
+```
 Contoh hasil yang kita harapkan:
-
-text
-
+```
 Filesystem      Size  Used Avail Use%
 /dev/sdb1       1.8T  100G  1.7T   6%
-
+```
 Jika hasilnya seperti ini, berarti /home menggunakan partisi terpisah dengan kapasitas besar.
 
-Catatan penting: Menempatkan data RustFS di /home tidak otomatis memindahkan image dan container Docker ke sana. Secara default Docker menyimpan datanya di /var/lib/docker. Untuk saat ini saya sarankan kita memindahkan hanya data RustFS dahulu. Ini lebih sederhana dan mengurangi risiko mengganggu Docker.
+Catatan penting: Menempatkan data RustFS di /home tidak otomatis memindahkan image dan container Docker ke sana.
+Secara default Docker menyimpan datanya di /var/lib/docker. Untuk saat ini saya sarankan kita memindahkan hanya data RustFS dahulu.
+Ini lebih sederhana dan mengurangi risiko mengganggu Docker.
 
 4. Instal Docker pada Ubuntu 26.04
 
@@ -86,25 +78,17 @@ Ubuntu 26.04 LTS sudah tercantum sebagai sistem operasi yang didukung dalam doku
 Docker Docs
 
 Gunakan repository resmi:
-
-bash
-
+```
 sudo apt update
-
 sudo apt install -y ca-certificates curl
-
 sudo install -m 0755 -d /etc/apt/keyrings
-
 sudo curl -fsSL \
 https://download.docker.com/linux/ubuntu/gpg \
 -o /etc/apt/keyrings/docker.asc
-
 sudo chmod a+r /etc/apt/keyrings/docker.asc
-
+```
 Tambahkan repository:
-
-bash
-
+```
 sudo tee /etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
@@ -113,11 +97,9 @@ Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
-
+```
 Instal Docker:
-
-bash
-
+```
 sudo apt update
 
 sudo apt install -y \
@@ -126,37 +108,27 @@ docker-ce-cli \
 containerd.io \
 docker-buildx-plugin \
 docker-compose-plugin
-
+```
 Aktifkan:
-
-bash
-
+```
 sudo systemctl enable --now docker
-
+```
 Tes:
-
-bash
-
-sudo docker run hello-world
-
+```
 docker compose version
-
+```
 Dokumentasi: Docker Engine Ubuntu Installation (https://docs.docker.com/engine/install/ubuntu/?utm_source=chatgpt.com).
 
 5. Buat Docker Compose khusus /home/rustfs
 
 Buat file:
-
-bash
-
+```
+mkdir -p /home/rustfs
 cd /home/rustfs
 sudo nano docker-compose.yml
-
+```
 Gunakan konfigurasi berikut. Saya pisahkan proses pengaturan permission agar hanya direktori data dan log yang diubah kepemilikannya.
-
-yaml
-
-
+```
 services:
   rustfs-init:
     image: alpine:latest
@@ -200,80 +172,54 @@ services:
       - /home/rustfs/logs:/var/log/rustfs/
 
     command: /data
-
+```
 
 Konfigurasi menggunakan pola permission initialization yang didokumentasikan RustFS.
 
-RustFS Documentation
-
-+1
-
-6. Buat file .env
-
-bash
-
+## 6. Buat file .env
+```
 sudo nano /home/rustfs/.env
-
+```
 Isi:
-
-bash
-
+```
 RUSTFS_ACCESS_KEY=RustFSAdmin2026
 RUSTFS_SECRET_KEY=GANTI_DENGAN_SECRET_ACAK
-
+```
 Buat secret acak:
-
-bash
-
+```
 openssl rand -hex 32
-
+```
 Amankan:
-
-bash
-
+```
 sudo chmod 600 /home/rustfs/.env
-
-7. Jalankan RustFS
-
-bash
-
+```
+33 7. Jalankan RustFS
+```
 cd /home/rustfs
-
 sudo docker compose pull
-
 sudo docker compose up -d
-
+```
 Periksa:
-
-bash
-
+```
 sudo docker compose ps
-
+```
 Periksa log:
-
-bash
-
+```
 sudo docker compose logs -f rustfs
-
+```
 Tes API:
-
-bash
-
+```
 curl http://localhost:9000/health
-
+```
 Akses dashboard:
-
-text
-
+```
 http://IP-SERVER:9001
-
+```
 S3 API:
-
-text
-
+```
 http://IP-SERVER:9000
-
-8. Bagaimana penyimpanan bucket nantinya?
+```
+## 8. Bagaimana penyimpanan bucket nantinya?
 
 Misalnya Anda membuat tiga bucket:
 
@@ -295,30 +241,3 @@ Semua bucket disimpan oleh RustFS pada lokasi data yang sama, yaitu /home/rustfs
 
 Anda tidak perlu membuat direktori fisik untuk setiap bucket. Pengelolaan bucket dilakukan melalui Console atau S3 API.
 
-9. Satu hal lagi yang ingin saya pastikan
-
-Sebelum kita lanjut ke konfigurasi production, saya ingin mengetahui apakah Docker juga perlu dipindahkan ke partisi /home.
-
-A. Lokasi penyimpanan Docker
-
-Cukup data RustFS saja di /home Cukup data RustFS saja di /home
-
-Semua data Docker dan RustFS di /home
-
-B. Berapa kapasitas partisi /home?
-
-500 GB
-
-1 TB
-
-2 TB
-
-4 TB
-
-8 TB atau lebih
-
-Belum tahu Belum tahu
-
- Lanjutkan konfigurasi
-
-Dengan informasi ini kita bisa menentukan apakah perlu memindahkan Docker Data Root ke /home/docker, sehingga image, container, dan data RustFS sama-sama menggunakan partisi besar tersebut.
